@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Enter Boss Mark — KPI System{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4 md:mb-6">
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">Enter Boss Mark</h1>
+        <a href="{{ url_for('achievements.view_subordinate', user_id=subordinate.id) }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">&larr; Back</a>
+    </div>
+
+    <div class="bg-white rounded-lg shadow p-4 mb-4 md:mb-6">
+        <div class="flex items-center space-x-4">
+            <div class="w-10 h-10 md:w-12 md:h-12 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                <span class="text-blue-600 font-bold">{{ subordinate.name[0] }}</span>
+            </div>
+            <div>
+                <h2 class="font-semibold text-gray-800 text-sm md:text-base">{{ subordinate.name }}</h2>
+                <p class="text-xs md:text-sm text-gray-500">{{ subordinate.display_role }} — {{ subordinate.geographic_path }}</p>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST">
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="px-4 md:px-6 py-3 md:py-4 border-b bg-orange-50">
+                <h2 class="text-base md:text-lg font-semibold text-orange-800">Discipline & Reporting Marks</h2>
+            </div>
+
+            <div class="divide-y divide-gray-200">
+                {% for kpi in boss_mark_kpis %}
+                {% set existing = existing_marks.get(kpi.id) %}
+                <div class="px-4 md:px-6 py-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <h3 class="font-medium text-gray-800 text-sm">{{ kpi.name }}</h3>
+                            <p class="text-xs text-gray-500">Weight: {{ kpi.weight }} points</p>
+                        </div>
+                        {% if existing %}
+                        <span class="text-sm text-gray-500">Current: {{ existing.achieved_value }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <input type="number" name="mark_{{ kpi.id }}" step="0.01" min="0" max="{{ kpi.weight }}"
+                            value="{{ existing.achieved_value if existing else '' }}"
+                            placeholder="0 - {{ kpi.weight }}"
+                            class="w-full md:w-32 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <span class="text-sm text-gray-500">/ {{ kpi.weight }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="mt-4 md:mt-6 flex flex-col md:flex-row justify-end gap-3">
+            <a href="{{ url_for('achievements.view_subordinate', user_id=subordinate.id) }}"
+                class="px-4 py-3 text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition text-center">Cancel</a>
+            <button type="submit"
+                class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition">
+                Save Marks
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

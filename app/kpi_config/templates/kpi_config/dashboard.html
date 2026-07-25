@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}KPI Configuration — KPI System{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-gray-800">KPI Configuration</h1>
+        <a href="{{ url_for('admin.dashboard') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">&larr; Back to Admin</a>
+    </div>
+
+    <!-- Current Cycle -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-3">Current Cycle</h2>
+        <div class="flex items-center space-x-4">
+            <span class="text-2xl font-bold text-blue-600">{{ current_cycle.name }}</span>
+            <span class="px-3 py-1 text-sm rounded-full {% if current_cycle.is_active %}bg-green-100 text-green-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                {{ 'Active' if current_cycle.is_active else 'Inactive' }}
+            </span>
+            <span class="px-3 py-1 text-sm rounded-full {% if current_cycle.is_locked %}bg-red-100 text-red-800{% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                {{ 'Locked' if current_cycle.is_locked else 'Open' }}
+            </span>
+        </div>
+        <p class="text-sm text-gray-500 mt-2">
+            {{ current_cycle.start_date.strftime('%b %d') }} — {{ current_cycle.end_date.strftime('%b %d, %Y') }}
+        </p>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <a href="{{ url_for('kpi_config.components') }}"
+            class="bg-white rounded-lg shadow p-6 hover:shadow-md transition">
+            <h3 class="text-lg font-semibold text-gray-700">KPI Components</h3>
+            <p class="text-sm text-gray-500 mt-2">Configure KPIs for each role (weights, assignment methods)</p>
+        </a>
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold text-gray-700">Cycle History</h3>
+            <p class="text-sm text-gray-500">{{ cycles|length }} cycle(s) in system</p>
+            {% if cycles %}
+            <div class="mt-3 space-y-1">
+                {% for cycle in cycles[:5] %}
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-600">{{ cycle.name }}</span>
+                    <span class="px-2 py-0.5 text-xs rounded {% if cycle.is_locked %}bg-red-100 text-red-700{% else %}bg-green-100 text-green-700{% endif %}">
+                        {{ 'Locked' if cycle.is_locked else 'Open' }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

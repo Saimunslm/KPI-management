@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}My Achievements — KPI System{% endblock %}
+
+{% block content %}
+<div class="space-y-4 md:space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">My Achievements</h1>
+        <span class="text-blue-600 font-bold text-sm">{{ cycle.name }}</span>
+    </div>
+
+    {% if current_user.role != 'so_spo' %}
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 md:p-4">
+        <p class="text-sm text-blue-800">
+            <strong>Note:</strong> Sales &amp; Collection achievements are auto-calculated from your team's sales.
+            Visit-based KPIs (admin direct) are logged through <a href="{{ url_for('visits.index') }}" class="underline font-semibold">Visit Entry</a>.
+        </p>
+    </div>
+    {% else %}
+    <div class="bg-purple-50 border border-purple-200 rounded-lg p-3 md:p-4">
+        <p class="text-sm text-purple-800">
+            <strong>Note:</strong> Visit-based KPIs are logged through <a href="{{ url_for('visits.index') }}" class="underline font-semibold">Visit Entry</a> — not manually here.
+        </p>
+    </div>
+    {% endif %}
+
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <!-- Mobile Card View -->
+        <div class="md:hidden divide-y divide-gray-200">
+            {% for kpi in all_kpis %}
+            {% set achievement = achievement_map.get(kpi.id) %}
+            {% set rolled_up = rolled_up_map.get(kpi.id) if rolled_up_map else None %}
+            {% set is_cascade = kpi.assignment_method == 'cascade' %}
+            {% set is_spo = current_user.role == 'so_spo' %}
+            <div class="p-4 space-y-2">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1 min-w-0">
+                        <p class="font-medium text-gray-900 text-sm">{{ kpi.name }}</p>
+                        <p class="text-xs text-gray-500">Weight: {{ kpi.weight }}</p>
+                    </div>
+                    <span class="px-2 py-1 text-xs font-semibold rounded-full ml-2
+                        {% if is_cascade %}bg-blue-100 text-blue-800
+                        {% elif kpi.assignment_method == 'admin_direct' %}bg-purple-100 text-purple-800
+                        {% elif kpi.assignment_method == 'boss_mark' %}bg-orange-100 text-orange-800
+                        {% endif %}">
+                        {{ kpi.assignment_method.replace('_', ' ').title() }}
+                    </span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-gray-500">Achievement:</span>
+                        {% if is_cascade and not is_spo %}
+                            <span class="ml-1 text-sm font-semibold text-blue-600">{{ rolled_up if rolled_up else '—' }}</span>
+                            <span class="ml-1 text-xs text-blue-500">(auto)</span>
+                        {% else %}
+                            <span class="ml-1 text-sm font-semibold
+                                {% if achievement %}text-green-600{% else %}text-gray-400{% endif %}">
+                                {{ achievement.achieved_value if achievement else '—' }}
+                            </span>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {% if is_cascade and not is_spo %}
+                        <span class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">Auto-calculated</span>
+                        {% elif achievement %}
+                            {% if achievement.can_self_edit %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Editable</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Locked</span>
+                            {% endif %}
+                        {% elif kpi.assignment_method == 'boss_mark' %}
+                        <span class="px-2 py-1 text-xs rounded-full bg-orange-100 text-orange-800">Boss Mark</span>
+                        {% else %}
+                        <span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800">Not Entered</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    {% if kpi.assignment_method == 'cascade' and is_spo %}
+                    <a href="{{ url_for('achievements.enter_achievement', kpi_component_id=kpi.id) }}"
+                        class="flex-1 text-center py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-medium transition">
+                        {{ 'Edit' if achievement else 'Enter' }}
+                    </a>
+                    {% elif kpi.assignment_method == 'admin_direct' %}
+                    <span class="flex-1 text-center py-2 bg-gray-100 text-gray-500 rounded text-xs">
+                        Use Visit Entry
+                    </span>
+                    {% elif kpi.assignment_method != 'boss_mark' %}
+                        {% if achievement and achievement.can_self_edit %}
+                        <a href="{{ url_for('achievements.enter_achievement', kpi_component_id=kpi.id) }}"
+                            class="flex-1 text-center py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-medium transition">
+                            Edit
+                        </a>
+                        {% endif %}
+                    {% endif %}
+                    {% if achievement and not achievement.can_self_edit and kpi.assignment_method != 'boss_mark' and kpi.assignment_method != 'admin_direct' and (not is_cascade or is_spo) %}
+                    <a href="{{ url_for('achievements.correction_request', achievement_id=achievement.id) }}"
+                        class="flex-1 text-center py-2 bg-orange-600 hover:bg-orange-700 text-white rounded text-sm font-medium transition">
+                        Request Correction
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Desktop Table View -->
+        <div class="hidden md:block">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">KPI</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Weight</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Method</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Achievement</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for kpi in all_kpis %}
+                    {% set achievement = achievement_map.get(kpi.id) %}
+                    {% set rolled_up = rolled_up_map.get(kpi.id) if rolled_up_map else None %}
+                    {% set is_cascade = kpi.assignment_method == 'cascade' %}
+                    {% set is_spo = current_user.role == 'so_spo' %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ kpi.name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ kpi.weight }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full
+                                {% if is_cascade %}bg-blue-100 text-blue-800
+                                {% elif kpi.assignment_method == 'admin_direct' %}bg-purple-100 text-purple-800
+                                {% elif kpi.assignment_method == 'boss_mark' %}bg-orange-100 text-orange-800
+                                {% endif %}">
+                                {{ kpi.assignment_method.replace('_', ' ').title() }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold
+                            {% if is_cascade and not is_spo %}text-blue-600
+                            {% elif achievement %}text-green-600
+                            {% else %}text-gray-400{% endif %}">
+                            {% if is_cascade and not is_spo %}
+                                {{ rolled_up if rolled_up else '—' }}{% if rolled_up %} <span class="text-xs font-normal text-blue-500">(auto)</span>{% endif %}
+                            {% else %}
+                                {{ achievement.achieved_value if achievement else '—' }}
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            {% if is_cascade and not is_spo %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">Auto-calculated</span>
+                            {% elif achievement %}
+                                {% if achievement.can_self_edit %}
+                                <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Editable</span>
+                                {% else %}
+                                <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Locked</span>
+                                {% endif %}
+                            {% elif kpi.assignment_method == 'boss_mark' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-orange-100 text-orange-800">Boss Mark</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800">Not Entered</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-2">
+                            {% if kpi.assignment_method == 'cascade' and is_spo %}
+                            <a href="{{ url_for('achievements.enter_achievement', kpi_component_id=kpi.id) }}"
+                                class="text-blue-600 hover:text-blue-800 font-medium">
+                                {{ 'Edit' if achievement else 'Enter' }}
+                            </a>
+                            {% elif kpi.assignment_method == 'admin_direct' %}
+                            <span class="text-xs text-gray-400">Use Visit Entry</span>
+                            {% elif kpi.assignment_method != 'boss_mark' and achievement and achievement.can_self_edit %}
+                            <a href="{{ url_for('achievements.enter_achievement', kpi_component_id=kpi.id) }}"
+                                class="text-blue-600 hover:text-blue-800 font-medium">Edit</a>
+                            {% endif %}
+                            {% if achievement and not achievement.can_self_edit and kpi.assignment_method != 'boss_mark' and kpi.assignment_method != 'admin_direct' and (not is_cascade or is_spo) %}
+                            <a href="{{ url_for('achievements.correction_request', achievement_id=achievement.id) }}"
+                                class="text-orange-600 hover:text-orange-800 font-medium">Request Correction</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Correction Requests Link -->
+    {% if current_user.role != 'so_spo' %}
+    <div class="bg-white rounded-lg shadow p-4">
+        <a href="{{ url_for('achievements.pending_corrections') }}" class="text-blue-600 hover:text-blue-800 font-medium text-sm">
+            View Pending Correction Requests from Subordinates
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Team Dashboard — KPI System{% endblock %}
+
+{% block content %}
+<div class="space-y-4 md:space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">Team Dashboard</h1>
+        <span class="text-blue-600 font-bold text-sm">{{ cycle.name }}</span>
+    </div>
+
+    <!-- My Score Summary -->
+    <div class="bg-white rounded-lg shadow p-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <span class="text-sm text-gray-500">My Score:</span>
+                <span class="ml-2 text-xl md:text-2xl font-bold text-blue-600">{{ my_score.final_score }}</span>
+            </div>
+            <a href="{{ url_for('dashboard.my_dashboard') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                View Full Dashboard →
+            </a>
+        </div>
+    </div>
+
+    <!-- Team Rankings -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="px-4 md:px-6 py-3 md:py-4 border-b bg-gray-50">
+            <h2 class="text-base md:text-lg font-semibold text-gray-700">Team Rankings</h2>
+        </div>
+
+        {% if team_scores %}
+        <!-- Mobile Card View -->
+        <div class="md:hidden divide-y divide-gray-200">
+            {% for member in team_scores %}
+            {% set score_color = get_score_color(member.final_score) %}
+            <div class="p-4 space-y-2">
+                <div class="flex items-start justify-between">
+                    <div class="flex items-center space-x-3">
+                        <span class="text-lg font-bold text-gray-400 w-6 text-center">{{ loop.index }}</span>
+                        <div>
+                            <p class="font-medium text-gray-900 text-sm">{{ member.user_name }}</p>
+                            <p class="text-xs text-gray-500">{{ member.geographic_path }}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xl font-bold text-{{ score_color }}-600">{{ member.final_score }}</span>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <div class="flex-1 bg-gray-200 rounded-full h-2">
+                        <div class="h-2 rounded-full bg-{{ score_color }}-500" 
+                            style="width: {{ member.final_score }}%"></div>
+                    </div>
+                    <span class="ml-2 px-2 py-1 text-xs font-semibold rounded-full
+                        {% if member.role == 'rsm' %}bg-purple-100 text-purple-800
+                        {% elif member.role == 'asm' %}bg-blue-100 text-blue-800
+                        {% elif member.role == 'mo' %}bg-green-100 text-green-800
+                        {% elif member.role == 'so_spo' %}bg-orange-100 text-orange-800
+                        {% endif %}">
+                        {{ member.display_role }}
+                    </span>
+                </div>
+                <div class="flex gap-2">
+                    <a href="{{ url_for('dashboard.drill_down', user_id=member.user_id) }}"
+                        class="flex-1 text-center py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-medium transition">
+                        View Details
+                    </a>
+                    <a href="{{ url_for('achievements.view_subordinate', user_id=member.user_id) }}"
+                        class="flex-1 text-center py-2 bg-green-600 hover:bg-green-700 text-white rounded text-sm font-medium transition">
+                        Achievements
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Desktop Table View -->
+        <div class="hidden md:block">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Score</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for member in team_scores %}
+                    {% set score_color = get_score_color(member.final_score) %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-500">{{ loop.index }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ member.user_name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full
+                                {% if member.role == 'rsm' %}bg-purple-100 text-purple-800
+                                {% elif member.role == 'asm' %}bg-blue-100 text-blue-800
+                                {% elif member.role == 'mo' %}bg-green-100 text-green-800
+                                {% elif member.role == 'so_spo' %}bg-orange-100 text-orange-800
+                                {% endif %}">
+                                {{ member.display_role }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ member.geographic_path }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="w-20 bg-gray-200 rounded-full h-2 mr-2">
+                                    <div class="h-2 rounded-full bg-{{ score_color }}-500" 
+                                        style="width: {{ member.final_score }}%"></div>
+                                </div>
+                                <span class="text-sm font-semibold text-{{ score_color }}-600">{{ member.final_score }}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-2">
+                            <a href="{{ url_for('dashboard.drill_down', user_id=member.user_id) }}"
+                                class="text-blue-600 hover:text-blue-800 font-medium">View Details</a>
+                            <a href="{{ url_for('achievements.view_subordinate', user_id=member.user_id) }}"
+                                class="text-green-600 hover:text-green-800 font-medium">Achievements</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="px-6 py-8 text-center text-gray-500">
+            No subordinates found.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

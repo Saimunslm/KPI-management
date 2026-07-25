@@ -1,0 +1,562 @@
+{% extends "base.html" %}
+{% block title %}{{ kpi.name }} — Visit Entry{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto" x-data="visitForm()">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4 md:mb-6">
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">{{ kpi.name }}</h1>
+        <a href="{{ url_for('visits.index') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">&larr; Back</a>
+    </div>
+
+    <!-- Visit Type Toggle -->
+    <div class="bg-white rounded-lg shadow p-4 mb-4">
+        <div class="flex gap-2">
+            <button @click="visitType = 'new'; resetForm()"
+                class="flex-1 py-3 rounded-lg text-sm font-semibold transition"
+                :class="visitType === 'new' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'">
+                New Visit
+            </button>
+            <button @click="visitType = 'revisit'; resetForm()"
+                class="flex-1 py-3 rounded-lg text-sm font-semibold transition"
+                :class="visitType === 'revisit' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'">
+                Revisit
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile Number Lookup -->
+    <div class="bg-white rounded-lg shadow p-4 mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number *</label>
+        <div class="flex gap-2">
+            <input type="tel" x-model="mobile" @input="mobile = mobile.replace(/[^0-9]/g, '')"
+                placeholder="Enter phone number"
+                class="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            <button @click="lookupContact()" :disabled="mobile.length < 10 || loading"
+                class="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition disabled:opacity-50">
+                <span x-show="!loading">Search</span>
+                <span x-show="loading">...</span>
+            </button>
+        </div>
+        <p x-show="lookupMessage" x-cloak class="text-sm mt-2"
+            :class="lookupSuccess ? 'text-green-600' : 'text-red-600'" x-text="lookupMessage"></p>
+    </div>
+
+    <!-- Contact Info Card (Revisit) -->
+    <div x-show="contactFound" x-cloak class="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+        <h3 class="font-semibold text-green-800 text-sm mb-2">Contact Found</h3>
+        <div class="grid grid-cols-2 gap-2 text-sm">
+            <div><span class="text-gray-500">Name:</span> <span class="font-medium" x-text="contact.name"></span></div>
+            <div><span class="text-gray-500">Mobile:</span> <span class="font-medium" x-text="contact.mobile"></span></div>
+            <div class="col-span-2"><span class="text-gray-500">Address:</span> <span class="font-medium" x-text="contact.address"></span></div>
+        </div>
+        <p x-show="alreadyVisitedToday" class="text-red-600 text-sm mt-2 font-medium">
+            This contact has already been visited today.
+        </p>
+    </div>
+
+    <!-- New Contact Form -->
+    <div x-show="visitType === 'new' && !contactFound" x-cloak class="bg-white rounded-lg shadow p-4 mb-4 space-y-4">
+        <h3 class="font-semibold text-gray-700 text-sm">Contact Details</h3>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+            <input type="text" x-model="formData.name" required
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+
+        <!-- Address Dropdowns -->
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Division</label>
+            <select x-model="formData.division_id" @change="loadDistricts()"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">-- Select Division --</option>
+                {% for div in divisions %}
+                <option value="{{ div.id }}">{{ div.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">District</label>
+            <select x-model="formData.district_id" @change="loadUpazilas()"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">-- Select District --</option>
+                <template x-for="d in districtOptions" :key="d.id">
+                    <option :value="d.id" x-text="d.name"></option>
+                </template>
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Upazila</label>
+            <select x-model="formData.upazila_id"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">-- Select Upazila --</option>
+                <template x-for="u in upazilaOptions" :key="u.id">
+                    <option :value="u.id" x-text="u.name"></option>
+                </template>
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Union</label>
+            <input type="text" x-model="formData.union_name"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter union name">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Village</label>
+            <input type="text" x-model="formData.village"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter village name">
+        </div>
+
+        {% if kpi.name == 'Agriculture Officer' or kpi.name == 'Agriculture Officer Engagement' %}
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Designation</label>
+            <input type="text" x-model="formData.designation"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter designation">
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Form-Specific Fields -->
+    <div class="bg-white rounded-lg shadow p-4 mb-4 space-y-4">
+        <h3 class="font-semibold text-gray-700 text-sm">Visit Details</h3>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Visit Date *</label>
+            <input type="date" x-model="formData.visit_date" required
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+
+        <!-- Farmer-specific fields -->
+        {% if 'Farmer Visit' in kpi.name or 'General Farmer Visit' in kpi.name or 'Potential Farmer Visit' in kpi.name %}
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Total Land Area</label>
+            <input type="text" x-model="extraFields.land_area"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="e.g., 5 acres">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Crop Name</label>
+            <input type="text" x-model="extraFields.crop_name"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter crop name">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Problem</label>
+            <textarea x-model="extraFields.problem" rows="2"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Describe the problem"></textarea>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Solution</label>
+            <textarea x-model="extraFields.solution" rows="2"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Describe the solution"></textarea>
+        </div>
+        {% endif %}
+
+        <!-- Meeting-specific fields -->
+        {% if 'Meeting' in kpi.name %}
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Meeting Name</label>
+            <input type="text" x-model="extraFields.meeting_name"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter meeting name">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Location Name</label>
+            <input type="text" x-model="extraFields.location_name"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter location">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Topic</label>
+            <input type="text" x-model="extraFields.topic"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter topic">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Total Attendee</label>
+            <input type="number" x-model="extraFields.attendee_count" min="0"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Number of attendees">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Cost Amount</label>
+            <input type="number" x-model="extraFields.cost_amount" min="0" step="0.01"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter amount">
+        </div>
+        {% endif %}
+
+        <!-- Dealer/Retailer fields -->
+        {% if 'Dealer' in kpi.name or 'Retailer' in kpi.name or 'Merchandising' in kpi.name %}
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Retailer Name</label>
+            <input type="text" x-model="extraFields.retailer_name"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter retailer name">
+        </div>
+        {% endif %}
+
+        <!-- Agriculture Officer fields -->
+        {% if 'Agriculture Officer' in kpi.name %}
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Topic</label>
+            <input type="text" x-model="extraFields.topic"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter topic">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Gift</label>
+            <input type="text" x-model="extraFields.gift"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter gift details">
+        </div>
+        {% endif %}
+
+        <!-- Free Sample fields -->
+        {% if 'Free Sample' in kpi.name %}
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Crop Type</label>
+            <input type="text" x-model="extraFields.crop_type"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter crop type">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Total Land Area</label>
+            <input type="text" x-model="extraFields.land_area"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="e.g., 5 acres">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Problem</label>
+            <textarea x-model="extraFields.problem" rows="2"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Describe the problem"></textarea>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Product Name</label>
+            <input type="text" x-model="extraFields.product_name"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter product name">
+        </div>
+        {% endif %}
+
+        <!-- Product Demonstration fields -->
+        {% if 'Product Demonstration' in kpi.name %}
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Crop Type</label>
+            <input type="text" x-model="extraFields.crop_type"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter crop type">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Total Land Area</label>
+            <input type="text" x-model="extraFields.land_area"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="e.g., 5 acres">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Crop Name</label>
+            <input type="text" x-model="extraFields.crop_name"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter crop name">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Problem</label>
+            <textarea x-model="extraFields.problem" rows="2"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Describe the problem"></textarea>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Product Name</label>
+            <input type="text" x-model="extraFields.product_name"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter product name">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Comment</label>
+            <textarea x-model="extraFields.comment" rows="2"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter comment"></textarea>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Demo Area</label>
+            <input type="text" x-model="extraFields.demo_area"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter demo area">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Doses</label>
+            <input type="text" x-model="extraFields.doses"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter doses">
+        </div>
+        {% endif %}
+
+        <!-- Comment field (generic) -->
+        {% if 'Surprise' not in kpi.name %}
+        <div x-show="!hasSpecificFields">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Comment</label>
+            <textarea x-model="extraFields.comment" rows="2"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter any additional comments"></textarea>
+        </div>
+        {% endif %}
+
+        <!-- Surprise Field Audit -->
+        {% if 'Surprise' in kpi.name %}
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Office *</label>
+            <select x-model="extraFields.office_name" required
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">-- Select Office --</option>
+                <option value="Agriculture Office">Agriculture Office</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Comment</label>
+            <textarea x-model="extraFields.comment" rows="2"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                placeholder="Enter audit comment"></textarea>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Photo Upload -->
+    <div class="bg-white rounded-lg shadow p-4 mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Photo (optional)</label>
+        <input type="file" accept="image/*" capture="environment"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        <p class="text-xs text-gray-500 mt-1">Take a photo or upload from gallery</p>
+    </div>
+
+    <!-- Submit Button -->
+    <div class="flex gap-3">
+        <a href="{{ url_for('visits.index') }}"
+            class="flex-1 py-3 text-center text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition">
+            Cancel
+        </a>
+        <button @click="submitVisit()" :disabled="submitting || alreadyVisitedToday"
+            class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition disabled:opacity-50">
+            <span x-show="!submitting">Submit Visit</span>
+            <span x-show="submitting">Submitting...</span>
+        </button>
+    </div>
+
+    <!-- Success Message -->
+    <div x-show="successMessage" x-cloak class="mt-4 bg-green-50 border border-green-200 rounded-lg p-4">
+        <p class="text-green-800 text-sm font-medium" x-text="successMessage"></p>
+        <a href="{{ url_for('visits.index') }}" class="text-green-600 hover:text-green-800 text-sm mt-2 inline-block">← Back to Visit Entry</a>
+    </div>
+</div>
+
+<script>
+function visitForm() {
+    return {
+        visitType: 'new',
+        mobile: '',
+        loading: false,
+        contactFound: false,
+        alreadyVisitedToday: false,
+        lookupMessage: '',
+        lookupSuccess: false,
+        submitting: false,
+        successMessage: '',
+        contact: {},
+        contactId: null,
+
+        formData: {
+            name: '',
+            visit_date: new Date().toISOString().split('T')[0],
+            division_id: '',
+            district_id: '',
+            upazila_id: '',
+            union_name: '',
+            village: '',
+            designation: '',
+        },
+
+        extraFields: {
+            land_area: '',
+            crop_name: '',
+            crop_type: '',
+            problem: '',
+            solution: '',
+            meeting_name: '',
+            location_name: '',
+            topic: '',
+            attendee_count: '',
+            cost_amount: '',
+            retailer_name: '',
+            gift: '',
+            product_name: '',
+            comment: '',
+            demo_area: '',
+            doses: '',
+            office_name: '',
+        },
+
+        districtOptions: [],
+        upazilaOptions: [],
+
+        resetForm() {
+            this.contactFound = false;
+            this.alreadyVisitedToday = false;
+            this.lookupMessage = '';
+            this.contactId = null;
+            this.mobile = '';
+            this.formData.name = '';
+            this.formData.division_id = '';
+            this.formData.district_id = '';
+            this.formData.upazila_id = '';
+            this.formData.union_name = '';
+            this.formData.village = '';
+            this.districtOptions = [];
+            this.upazilaOptions = [];
+        },
+
+        async lookupContact() {
+            if (this.mobile.length < 10) return;
+            this.loading = true;
+            this.lookupMessage = '';
+            this.contactFound = false;
+            this.alreadyVisitedToday = false;
+
+            try {
+                const resp = await fetch(`/visits/api/contact-lookup?mobile=${this.mobile}`);
+                const data = await resp.json();
+
+                if (data.found) {
+                    this.contactFound = true;
+                    this.contactId = data.contact.id;
+                    this.contact = data.contact;
+                    this.alreadyVisitedToday = data.already_visited_today;
+                    if (data.already_visited_today) {
+                        this.lookupMessage = 'This contact has already been visited today.';
+                        this.lookupSuccess = false;
+                    } else {
+                        this.lookupMessage = 'Contact found! Fill in the visit details below.';
+                        this.lookupSuccess = true;
+                    }
+                } else {
+                    if (this.visitType === 'revisit') {
+                        this.lookupMessage = 'Contact not found. Please use New Visit instead.';
+                        this.lookupSuccess = false;
+                    } else {
+                        this.lookupMessage = 'New contact. Please fill in the details below.';
+                        this.lookupSuccess = true;
+                    }
+                }
+            } catch (e) {
+                this.lookupMessage = 'Error looking up contact.';
+                this.lookupSuccess = false;
+            }
+            this.loading = false;
+        },
+
+        async loadDistricts() {
+            if (!this.formData.division_id) { this.districtOptions = []; return; }
+            const resp = await fetch(`/visits/api/address-districts/${this.formData.division_id}`);
+            this.districtOptions = await resp.json();
+            this.formData.district_id = '';
+            this.formData.upazila_id = '';
+            this.upazilaOptions = [];
+            this.unionOptions = [];
+        },
+
+        async loadUpazilas() {
+            if (!this.formData.district_id) { this.upazilaOptions = []; return; }
+            const resp = await fetch(`/visits/api/address-upazilas/${this.formData.district_id}`);
+            this.upazilaOptions = await resp.json();
+            this.formData.upazila_id = '';
+        },
+
+        async submitVisit() {
+            if (this.alreadyVisitedToday) return;
+            if (!this.formData.visit_date) {
+                alert('Please select a visit date.');
+                return;
+            }
+
+            // For new visits without existing contact, create contact first
+            let finalContactId = this.contactId;
+
+            if (this.visitType === 'new' && !this.contactFound) {
+                if (!this.formData.name || !this.mobile) {
+                    alert('Name and phone number are required.');
+                    return;
+                }
+
+                const kpiName = '{{ kpi.name }}';
+                let type = 'farmer';
+                if (kpiName.includes('Dealer') || kpiName.includes('Retailer') || kpiName.includes('Merchandising')) type = 'retailer';
+                if (kpiName.includes('Agriculture Officer')) type = 'agri_officer';
+
+                try {
+                    const contactResp = await fetch('/visits/api/contact', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            type: type,
+                            name: this.formData.name,
+                            mobile: this.mobile,
+                            designation: this.formData.designation,
+                            division_id: this.formData.division_id || null,
+                            district_id: this.formData.district_id || null,
+                            upazila_id: this.formData.upazila_id || null,
+                            union_name: this.formData.union_name || null,
+                            village: this.formData.village || null,
+                        })
+                    });
+                    const contactData = await contactResp.json();
+                    if (!contactData.success) {
+                        alert(contactData.message);
+                        return;
+                    }
+                    finalContactId = contactData.contact.id;
+                } catch (e) {
+                    alert('Error creating contact.');
+                    return;
+                }
+            }
+
+            // Submit visit log
+            this.submitting = true;
+            try {
+                const resp = await fetch('/visits/api/visit-log', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        kpi_component_id: {{ kpi.id }},
+                        contact_id: finalContactId,
+                        visit_type: this.visitType,
+                        visit_date: this.formData.visit_date,
+                        extra_data: this.extraFields,
+                    })
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    this.successMessage = data.message;
+                } else {
+                    alert(data.message);
+                    this.submitting = false;
+                }
+            } catch (e) {
+                alert('Error submitting visit.');
+                this.submitting = false;
+            }
+        },
+
+        get hasSpecificFields() {
+            const name = '{{ kpi.name }}';
+            return name.includes('Farmer') || name.includes('Meeting') || name.includes('Dealer') ||
+                   name.includes('Retailer') || name.includes('Agriculture') || name.includes('Free Sample') ||
+                   name.includes('Product Demonstration') || name.includes('Merchandising') || name.includes('Surprise');
+        }
+    }
+}
+</script>
+{% endblock %}

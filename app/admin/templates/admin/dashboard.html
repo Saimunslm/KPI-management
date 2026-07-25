@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — KPI System{% endblock %}
+
+{% block content %}
+<div class="space-y-4 md:space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">User Management</h1>
+        <div class="flex gap-2">
+            <a href="{{ url_for('admin.geographic_management') }}"
+                class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-2 rounded-lg text-sm font-semibold transition flex-1 md:flex-none text-center">
+                Geography
+            </a>
+            <a href="{{ url_for('admin.create_user') }}"
+                class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm font-semibold transition flex-1 md:flex-none text-center">
+                + Create User
+            </a>
+        </div>
+    </div>
+
+    {% if users %}
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <!-- Mobile Card View -->
+        <div class="md:hidden divide-y divide-gray-200">
+            {% for user in users %}
+            <div class="p-4 space-y-2">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="font-medium text-gray-900 text-sm">{{ user.name }}</p>
+                        <p class="text-xs text-gray-500">{{ user.username }}</p>
+                    </div>
+                    <span class="px-2 py-1 text-xs font-semibold rounded-full
+                        {% if user.role == 'rsm' %}bg-purple-100 text-purple-800
+                        {% elif user.role == 'asm' %}bg-blue-100 text-blue-800
+                        {% elif user.role == 'mo' %}bg-green-100 text-green-800
+                        {% elif user.role == 'so_spo' %}bg-orange-100 text-orange-800
+                        {% endif %}">
+                        {{ user.display_role }}
+                    </span>
+                </div>
+                <p class="text-xs text-gray-500">{{ user.geographic_path }}</p>
+                <div class="flex items-center justify-between">
+                    <span class="px-2 py-1 text-xs font-semibold rounded-full
+                        {% if user.is_active %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                        {{ 'Active' if user.is_active else 'Inactive' }}
+                    </span>
+                </div>
+                <div class="flex gap-2">
+                    <a href="{{ url_for('admin.edit_user', user_id=user.id) }}"
+                        class="flex-1 text-center py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-medium transition">
+                        Edit
+                    </a>
+                    <form method="POST" action="{{ url_for('admin.toggle_user', user_id=user.id) }}" class="flex-1">
+                        <button type="submit"
+                            class="w-full py-2 rounded text-sm font-medium transition
+                            {% if user.is_active %}bg-red-600 hover:bg-red-700 text-white{% else %}bg-green-600 hover:bg-green-700 text-white{% endif %}">
+                            {{ 'Deactivate' if user.is_active else 'Activate' }}
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Desktop Table View -->
+        <div class="hidden md:block">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Username</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Parent</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for user in users %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ user.name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.username }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full
+                                {% if user.role == 'rsm' %}bg-purple-100 text-purple-800
+                                {% elif user.role == 'asm' %}bg-blue-100 text-blue-800
+                                {% elif user.role == 'mo' %}bg-green-100 text-green-800
+                                {% elif user.role == 'so_spo' %}bg-orange-100 text-orange-800
+                                {% endif %}">
+                                {{ user.display_role }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {{ user.parent.name if user.parent else '—' }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.geographic_path }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            {% if user.is_active %}
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Active</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-2">
+                            <a href="{{ url_for('admin.edit_user', user_id=user.id) }}"
+                                class="text-blue-600 hover:text-blue-800 font-medium">Edit</a>
+                            <form method="POST" action="{{ url_for('admin.toggle_user', user_id=user.id) }}" class="inline">
+                                <button type="submit"
+                                    class="font-medium {% if user.is_active %}text-red-600 hover:text-red-800{% else %}text-green-600 hover:text-green-800{% endif %}">
+                                    {{ 'Deactivate' if user.is_active else 'Activate' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-lg shadow p-6 md:p-8 text-center text-gray-500">
+        No users found. Click "Create User" to add one.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

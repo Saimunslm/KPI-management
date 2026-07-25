@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}KPI Components — KPI System{% endblock %}
+
+{% block content %}
+<div class="space-y-4 md:space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">KPI Components</h1>
+        <div class="flex gap-2">
+            <a href="{{ url_for('kpi_config.dashboard') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">&larr; Back</a>
+            <a href="{{ url_for('kpi_config.create_component') }}"
+                class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm font-semibold transition">
+                + Add Component
+            </a>
+        </div>
+    </div>
+
+    {% for role, data in components_by_role.items() %}
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="px-4 md:px-6 py-3 md:py-4 border-b flex items-center justify-between">
+            <h2 class="text-base md:text-lg font-semibold text-gray-700">
+                {% if role == 'rsm' %}RSM
+                {% elif role == 'asm' %}ASM
+                {% elif role == 'mo' %}MO
+                {% elif role == 'so_spo' %}SO/SPO
+                {% endif %}
+            </h2>
+            <div class="flex items-center space-x-2">
+                <span class="text-sm font-medium
+                    {% if data.is_valid %}text-green-600
+                    {% elif data.total_weight > 100 %}text-red-600
+                    {% else %}text-yellow-600{% endif %}">
+                    {{ data.total_weight }}/100
+                </span>
+                {% if not data.is_valid %}
+                <span class="px-2 py-1 text-xs rounded-full
+                    {% if data.total_weight > 100 %}bg-red-100 text-red-800
+                    {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                    {% if data.total_weight > 100 %}Over {{ data.total_weight - 100 }}
+                    {% else %}Under {{ 100 - data.total_weight }}{% endif %}
+                </span>
+                {% else %}
+                <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Valid</span>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if data.components %}
+        <!-- Mobile Card View -->
+        <div class="md:hidden divide-y divide-gray-200">
+            {% for comp in data.components %}
+            <div class="p-4 space-y-2">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1 min-w-0">
+                        <p class="font-medium text-gray-900 text-sm">{{ comp.name }}</p>
+                        <p class="text-xs text-gray-500">Weight: {{ comp.weight }}</p>
+                    </div>
+                    <span class="px-2 py-1 text-xs font-semibold rounded-full ml-2
+                        {% if comp.assignment_method == 'cascade' %}bg-blue-100 text-blue-800
+                        {% elif comp.assignment_method == 'admin_direct' %}bg-purple-100 text-purple-800
+                        {% elif comp.assignment_method == 'boss_mark' %}bg-orange-100 text-orange-800
+                        {% endif %}">
+                        {{ comp.assignment_method.replace('_', ' ').title() }}
+                    </span>
+                </div>
+                <div class="flex gap-2">
+                    <a href="{{ url_for('kpi_config.edit_component', component_id=comp.id) }}"
+                        class="flex-1 text-center py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-medium transition">
+                        Edit
+                    </a>
+                    <form method="POST" action="{{ url_for('kpi_config.delete_component', component_id=comp.id) }}" class="flex-1"
+                        onsubmit="return confirm('Are you sure you want to delete this component?')">
+                        <button type="submit" class="w-full py-2 bg-red-600 hover:bg-red-700 text-white rounded text-sm font-medium transition">
+                            Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Desktop Table View -->
+        <div class="hidden md:block">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Weight</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Method</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for comp in data.components %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ comp.name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ comp.weight }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full
+                                {% if comp.assignment_method == 'cascade' %}bg-blue-100 text-blue-800
+                                {% elif comp.assignment_method == 'admin_direct' %}bg-purple-100 text-purple-800
+                                {% elif comp.assignment_method == 'boss_mark' %}bg-orange-100 text-orange-800
+                                {% endif %}">
+                                {% if comp.assignment_method == 'cascade' %}Cascade
+                                {% elif comp.assignment_method == 'admin_direct' %}Admin Direct
+                                {% elif comp.assignment_method == 'boss_mark' %}Boss Mark
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-2">
+                            <a href="{{ url_for('kpi_config.edit_component', component_id=comp.id) }}"
+                                class="text-blue-600 hover:text-blue-800 font-medium">Edit</a>
+                            <form method="POST" action="{{ url_for('kpi_config.delete_component', component_id=comp.id) }}" class="inline"
+                                onsubmit="return confirm('Are you sure you want to delete this component?')">
+                                <button type="submit" class="text-red-600 hover:text-red-800 font-medium">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="px-6 py-4 text-center text-gray-500 text-sm">
+            No components configured for this role.
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

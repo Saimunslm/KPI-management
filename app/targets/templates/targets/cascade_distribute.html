@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Distribute Target — KPI System{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto" x-data="distributeForm()">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4 md:mb-6">
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">Distribute Target</h1>
+        <a href="{{ url_for('targets.my_targets') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">&larr; Back to My Targets</a>
+    </div>
+
+    <!-- Target Info -->
+    <div class="bg-white rounded-lg shadow p-4 md:p-6 mb-4 md:mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+                <span class="text-sm text-gray-500">KPI Component:</span>
+                <p class="font-semibold text-gray-800">{{ target.kpi_component.name }}</p>
+            </div>
+            <div>
+                <span class="text-sm text-gray-500">Your Target:</span>
+                <p class="font-semibold text-blue-600 text-xl">{{ target.target_value }}</p>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST">
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="px-4 md:px-6 py-3 md:py-4 border-b bg-gray-50">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base md:text-lg font-semibold text-gray-700">Distribute to Subordinates</h2>
+                    <div class="text-sm">
+                        <span class="text-gray-500">Remaining:</span>
+                        <span class="font-semibold" :class="{'text-green-600': remaining >= 0, 'text-red-600': remaining < 0}">
+                            <span x-text="remaining">0</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Card View -->
+            <div class="md:hidden divide-y divide-gray-200">
+                {% for sub in subordinates %}
+                {% set existing = distributed_map.get(sub.id) %}
+                <div class="p-4 space-y-2">
+                    <div>
+                        <p class="font-medium text-gray-900 text-sm">{{ sub.name }}</p>
+                        <p class="text-xs text-gray-500">{{ sub.geographic_path }}</p>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-500">
+                            Current: <span class="font-medium">{{ existing.target_value if existing else '—' }}</span>
+                        </span>
+                        <div class="flex items-center space-x-2">
+                            <input type="number" name="target_{{ sub.id }}" step="0.01" min="0"
+                                value="{{ existing.target_value if existing else '' }}"
+                                placeholder="0"
+                                class="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                x-model="targets[{{ sub.id }}]">
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Desktop Table View -->
+            <div class="hidden md:block">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Current Target</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">New Target</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for sub in subordinates %}
+                        {% set existing = distributed_map.get(sub.id) %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ sub.name }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ sub.geographic_path }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                {{ existing.target_value if existing else '—' }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <input type="number" name="target_{{ sub.id }}" step="0.01" min="0"
+                                    value="{{ existing.target_value if existing else '' }}"
+                                    placeholder="0"
+                                    class="w-32 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                    x-model="targets[{{ sub.id }}]">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Footer totals -->
+            <div class="px-4 md:px-6 py-3 md:py-4 border-t bg-gray-50">
+                <div class="flex justify-between text-sm">
+                    <span class="font-medium text-gray-700">Total Distributed:</span>
+                    <span class="font-bold" :class="{'text-green-600': remaining >= 0, 'text-red-600': remaining < 0}">
+                        <span x-text="totalDistributed">0</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 md:mt-6 flex flex-col md:flex-row justify-end gap-3">
+            <a href="{{ url_for('targets.my_targets') }}"
+                class="px-4 py-3 text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition text-center">Cancel</a>
+            <button type="submit"
+                class="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition"
+                :disabled="remaining < 0"
+                :class="{'opacity-50 cursor-not-allowed': remaining < 0}">
+                Save Distribution
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function distributeForm() {
+    return {
+        targets: {},
+        get totalDistributed() {
+            return Object.values(this.targets).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+        },
+        get remaining() {
+            return {{ target.target_value }} - this.totalDistributed;
+        }
+    }
+}
+</script>
+{% endblock %}

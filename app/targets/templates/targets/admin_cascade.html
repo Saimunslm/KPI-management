@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Set RSM Targets — KPI System{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-gray-800">Set Cascade Targets for RSMs</h1>
+        <div class="flex space-x-3">
+            <a href="{{ url_for('targets.admin_direct') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">Admin Direct Targets</a>
+            <a href="{{ url_for('kpi_config.dashboard') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">&larr; Back</a>
+        </div>
+    </div>
+
+    <!-- Cycle Info -->
+    <div class="bg-white rounded-lg shadow p-4">
+        <div class="flex items-center space-x-4">
+            <span class="font-semibold text-gray-700">Current Cycle:</span>
+            <span class="text-blue-600 font-bold">{{ cycle.name }}</span>
+            {% if cycle.is_locked %}
+            <span class="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">Locked</span>
+            {% else %}
+            <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Open</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% for role, kpis in kpis_by_role.items() %}
+    {% if role == 'rsm' %}
+    <!-- RSM Cascade Targets -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="px-6 py-4 border-b bg-purple-50">
+            <h2 class="text-lg font-semibold text-purple-800">Regional Sales Manager (RSM) — Cascade KPIs</h2>
+        </div>
+
+        {% for rsm in rsms %}
+        <div class="border-b last:border-b-0">
+            <div class="px-6 py-4">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h3 class="font-semibold text-gray-800">{{ rsm.name }}</h3>
+                        <p class="text-sm text-gray-500">{{ rsm.geographic_path }}</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {% for kpi in kpis %}
+                    {% set existing = namespace(value=0, target_id=none) %}
+                    {% for t in get_cascade_targets(rsm, cycle.id) %}
+                    {% if t.kpi_component_id == kpi.id %}
+                    {% set existing.value = t.target_value %}
+                    {% set existing.target_id = t.id %}
+                    {% endif %}
+                    {% endfor %}
+
+                    <form method="POST" class="flex items-end space-x-2">
+                        <input type="hidden" name="action" value="set_rsm_target">
+                        <input type="hidden" name="rsm_id" value="{{ rsm.id }}">
+                        <input type="hidden" name="kpi_id" value="{{ kpi.id }}">
+                        <div class="flex-1">
+                            <label class="block text-xs text-gray-500 mb-1">{{ kpi.name }} (Weight: {{ kpi.weight }})</label>
+                            <input type="number" name="target_value" step="0.01" min="0"
+                                value="{{ existing.value if existing.value > 0 else '' }}"
+                                placeholder="Enter target"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        </div>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                            {{ 'Update' if existing.value > 0 else 'Set' }}
+                        </button>
+                    </form>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+{% endblock %}

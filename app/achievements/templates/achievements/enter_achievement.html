@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Enter Achievement — KPI System{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4 md:mb-6">
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">Enter Achievement</h1>
+        <a href="{{ url_for('achievements.my_achievements') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">&larr; Back to My Achievements</a>
+    </div>
+
+    <div class="bg-white rounded-lg shadow p-4 md:p-6">
+        <div class="mb-4 md:mb-6">
+            <h2 class="text-base md:text-lg font-semibold text-gray-700">{{ kpi.name }}</h2>
+            <p class="text-xs md:text-sm text-gray-500">Role: {{ current_user.display_role }} | Weight: {{ kpi.weight }} | Method: {{ kpi.assignment_method.replace('_', ' ').title() }}</p>
+        </div>
+
+        {% if rolled_up_value is not none %}
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4 md:mb-6">
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-blue-700">Auto-calculated from team sales:</span>
+                <span class="text-xl md:text-2xl font-bold text-blue-600">{{ rolled_up_value }}</span>
+            </div>
+            <p class="text-xs text-blue-600 mt-2">This value is the sum of all your subordinates' sales achievements.</p>
+        </div>
+        {% endif %}
+
+        {% if target %}
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4 md:mb-6">
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-blue-700">Your Target:</span>
+                <span class="text-xl md:text-2xl font-bold text-blue-600">{{ target.target_value }}</span>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if existing %}
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-4 md:mb-6">
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-gray-700">Current Achievement:</span>
+                <span class="text-xl md:text-2xl font-bold text-green-600">{{ existing.achieved_value }}</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">
+                Last updated: {{ existing.updated_at.strftime('%b %d, %Y %H:%M') }}
+                {% if existing.can_self_edit %}
+                <span class="text-green-600">(You can still edit)</span>
+                {% else %}
+                <span class="text-orange-600">(Self-edit window closed)</span>
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+
+        <form method="POST">
+            <div class="mb-6">
+                <label for="achieved_value" class="block text-sm font-medium text-gray-700 mb-2">
+                    Achievement Value *
+                </label>
+                <input type="number" id="achieved_value" name="achieved_value" step="0.01" min="0"
+                    value="{{ existing.achieved_value if existing else '' }}"
+                    required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg text-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    placeholder="Enter your achievement value">
+                {% if target %}
+                <p class="text-xs text-gray-500 mt-1">Target: {{ target.target_value }}</p>
+                {% endif %}
+            </div>
+
+            <div class="flex flex-col md:flex-row justify-end gap-3">
+                <a href="{{ url_for('achievements.my_achievements') }}"
+                    class="px-4 py-3 text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition text-center">Cancel</a>
+                <button type="submit"
+                    class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition">
+                    {{ 'Update Achievement' if existing else 'Submit Achievement' }}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

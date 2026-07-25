@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Edit User — KPI System{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto" x-data="userForm()">
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">Edit User: {{ user.username }}</h1>
+        <a href="{{ url_for('admin.dashboard') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">&larr; Back to Dashboard</a>
+    </div>
+
+    <div class="bg-white rounded-lg shadow p-6">
+        <form method="POST">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                    <input type="text" id="name" name="name" value="{{ user.name }}" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                    <input type="text" id="username" value="{{ user.username }}" disabled
+                        class="w-full px-4 py-2 border border-gray-200 rounded-lg bg-gray-50 text-gray-500">
+                </div>
+                <div>
+                    <label for="role" class="block text-sm font-medium text-gray-700 mb-1">Role *</label>
+                    <select id="role" name="role" required x-model="selectedRole" @change="onRoleChange()"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="rsm" {% if user.role == 'rsm' %}selected{% endif %}>Regional Sales Manager (RSM)</option>
+                        <option value="asm" {% if user.role == 'asm' %}selected{% endif %}>Area Sales Manager (ASM)</option>
+                        <option value="mo" {% if user.role == 'mo' %}selected{% endif %}>Marketing Officer (MO)</option>
+                        <option value="so_spo" {% if user.role == 'so_spo' %}selected{% endif %}>Sales Officer / TSO (SO/SPO)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="parent_id" class="block text-sm font-medium text-gray-700 mb-1">Reports To (Parent) *</label>
+                    <select id="parent_id" name="parent_id" :required="needsParent"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select Parent --</option>
+                        <template x-for="parent in parents" :key="parent.id">
+                            <option :value="parent.id" x-text="parent.name" :selected="parent.id == {{ user.parent_id or 'null' }}"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <!-- Geographic Hierarchy -->
+                <div class="md:col-span-2 border-t pt-4 mt-2">
+                    <h3 class="text-sm font-semibold text-gray-600 mb-3">Geographic Assignment</h3>
+                </div>
+
+                <div x-show="needsRegion">
+                    <label for="region_id" class="block text-sm font-medium text-gray-700 mb-1">Region *</label>
+                    <select id="region_id" name="region_id" :required="needsRegion" x-model="selectedRegion" @change="fetchAreas()"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select Region --</option>
+                        {% for region in regions %}
+                        <option value="{{ region.id }}" {% if user.region_id == region.id %}selected{% endif %}>{{ region.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div x-show="needsArea">
+                    <label for="area_id" class="block text-sm font-medium text-gray-700 mb-1">Area *</label>
+                    <select id="area_id" name="area_id" :required="needsArea" x-model="selectedArea" @change="fetchSubAreas()"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select Area --</option>
+                        {% for area in areas %}
+                        <option value="{{ area.id }}" {% if user.area_id == area.id %}selected{% endif %}>{{ area.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div x-show="needsSubArea">
+                    <label for="sub_area_id" class="block text-sm font-medium text-gray-700 mb-1">Sub-Area *</label>
+                    <select id="sub_area_id" name="sub_area_id" :required="needsSubArea" x-model="selectedSubArea" @change="fetchTerritories()"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select Sub-Area --</option>
+                        {% for sa in sub_areas %}
+                        <option value="{{ sa.id }}" {% if user.sub_area_id == sa.id %}selected{% endif %}>{{ sa.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div x-show="needsTerritory">
+                    <label for="territory_id" class="block text-sm font-medium text-gray-700 mb-1">Territory *</label>
+                    <select id="territory_id" name="territory_id" :required="needsTerritory"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select Territory --</option>
+                        {% for t in territories %}
+                        <option value="{{ t.id }}" {% if user.territory_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-1">New Password (leave blank to keep current)</label>
+                    <input type="password" id="password" name="password" minlength="6"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="flex items-center space-x-2">
+                        <input type="checkbox" name="is_active" {% if user.is_active %}checked{% endif %}
+                            class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                        <span class="text-sm font-medium text-gray-700">Active</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end space-x-3">
+                <a href="{{ url_for('admin.dashboard') }}"
+                    class="px-4 py-2 text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition">Cancel</a>
+                <button type="submit"
+                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function userForm() {
+    return {
+        selectedRole: '{{ user.role }}',
+        parents: {{ parents | tojson }},
+        areas: {{ areas | tojson }},
+        subAreas: {{ sub_areas | tojson }},
+        territories: {{ territories | tojson }},
+        selectedRegion: '{{ user.region_id or '' }}',
+        selectedArea: '{{ user.area_id or '' }}',
+        selectedSubArea: '{{ user.sub_area_id or '' }}',
+        get needsParent() {
+            return ['asm', 'mo', 'so_spo'].includes(this.selectedRole);
+        },
+        get needsRegion() {
+            return ['rsm', 'asm', 'mo', 'so_spo'].includes(this.selectedRole);
+        },
+        get needsArea() {
+            return ['asm', 'mo', 'so_spo'].includes(this.selectedRole);
+        },
+        get needsSubArea() {
+            return ['mo', 'so_spo'].includes(this.selectedRole);
+        },
+        get needsTerritory() {
+            return ['so_spo'].includes(this.selectedRole);
+        },
+        onRoleChange() {
+            this.fetchParents();
+            this.selectedRegion = '';
+            this.selectedArea = '';
+            this.selectedSubArea = '';
+            this.areas = [];
+            this.subAreas = [];
+            this.territories = [];
+        },
+        async fetchParents() {
+            if (!this.selectedRole || this.selectedRole === 'rsm') {
+                this.parents = [];
+                return;
+            }
+            try {
+                const resp = await fetch(`/admin/api/parents/${this.selectedRole}`);
+                this.parents = await resp.json();
+            } catch (e) {
+                this.parents = [];
+            }
+        },
+        async fetchAreas() {
+            if (!this.selectedRegion) {
+                this.areas = [];
+                this.subAreas = [];
+                this.territories = [];
+                return;
+            }
+            try {
+                const resp = await fetch(`/admin/api/areas/${this.selectedRegion}`);
+                this.areas = await resp.json();
+                this.subAreas = [];
+                this.territories = [];
+                this.selectedArea = '';
+                this.selectedSubArea = '';
+            } catch (e) {
+                this.areas = [];
+            }
+        },
+        async fetchSubAreas() {
+            if (!this.selectedArea) {
+                this.subAreas = [];
+                this.territories = [];
+                return;
+            }
+            try {
+                const resp = await fetch(`/admin/api/sub-areas/${this.selectedArea}`);
+                this.subAreas = await resp.json();
+                this.territories = [];
+                this.selectedSubArea = '';
+            } catch (e) {
+                this.subAreas = [];
+            }
+        },
+        async fetchTerritories() {
+            if (!this.selectedSubArea) {
+                this.territories = [];
+                return;
+            }
+            try {
+                const resp = await fetch(`/admin/api/territories/${this.selectedSubArea}`);
+                this.territories = await resp.json();
+            } catch (e) {
+                this.territories = [];
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

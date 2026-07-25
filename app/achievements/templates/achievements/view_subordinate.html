@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Subordinate Achievements — KPI System{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-gray-800">{{ subordinate.name }} — Achievements</h1>
+        <div class="flex space-x-3">
+            <a href="{{ url_for('achievements.boss_mark', user_id=subordinate.id) }}"
+                class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                Enter Boss Marks
+            </a>
+            <a href="{{ url_for('auth.dashboard') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">&larr; Back</a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow p-4">
+        <div class="flex items-center space-x-4">
+            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                <span class="text-blue-600 font-bold">{{ subordinate.name[0] }}</span>
+            </div>
+            <div>
+                <span class="font-medium text-gray-800">{{ subordinate.display_role }}</span>
+                <span class="text-gray-500 ml-2">{{ subordinate.geographic_path }}</span>
+            </div>
+        </div>
+    </div>
+
+    {% if achievements %}
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">KPI</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Weight</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Achievement</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Entered By</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Last Updated</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                {% for achievement in achievements %}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ achievement.kpi_component.name }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ achievement.kpi_component.weight }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">{{ achievement.achieved_value }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ achievement.entered_by_user.name }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ achievement.updated_at.strftime('%b %d, %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-lg shadow p-8 text-center text-gray-500">
+        No achievements entered yet for this cycle.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

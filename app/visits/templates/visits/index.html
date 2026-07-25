@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Visit Entry — KPI System{% endblock %}
+
+{% block content %}
+<div class="space-y-4 md:space-y-6" x-data="visitApp()">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">Visit & Activity Entry</h1>
+        <span class="text-blue-600 font-bold text-sm">{{ cycle.name }}</span>
+    </div>
+
+    <!-- Role Info -->
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <p class="text-sm text-blue-800">
+            <span class="font-semibold">Role:</span> {{ current_user.display_role }} |
+            <span class="font-semibold">Location:</span> {{ current_user.geographic_path }}
+        </p>
+    </div>
+
+    <!-- KPI Forms Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for kpi in kpi_components %}
+        <a href="{{ url_for('visits.visit_form', kpi_id=kpi.id) }}"
+            class="bg-white rounded-lg shadow hover:shadow-md transition p-4 border-l-4 border-blue-500">
+            <h3 class="font-semibold text-gray-800 text-sm">{{ kpi.name }}</h3>
+            <p class="text-xs text-gray-500 mt-1">Weight: {{ kpi.weight }} pts</p>
+            <p class="text-xs text-blue-600 mt-2">Tap to enter visit →</p>
+        </a>
+        {% endfor %}
+    </div>
+
+    {% if not kpi_components %}
+    <div class="bg-white rounded-lg shadow p-8 text-center text-gray-500">
+        <p>No visit-based KPI forms available for your role.</p>
+    </div>
+    {% endif %}
+
+    <!-- Recent Visits -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="px-4 md:px-6 py-3 border-b bg-gray-50">
+            <h2 class="text-base font-semibold text-gray-700">Recent Visits</h2>
+        </div>
+        <div class="divide-y divide-gray-200">
+            <template x-for="log in recentVisits" :key="log.id">
+                <div class="px-4 py-3 flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-800" x-text="log.kpi_name"></p>
+                        <p class="text-xs text-gray-500">
+                            <span x-text="log.contact_name"></span> — <span x-text="log.contact_mobile"></span>
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs px-2 py-1 rounded-full"
+                            :class="log.visit_type === 'new' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'"
+                            x-text="log.visit_type === 'new' ? 'New' : 'Revisit'"></span>
+                        <p class="text-xs text-gray-400 mt-1" x-text="log.visit_date"></p>
+                    </div>
+                </div>
+            </template>
+            <div x-show="recentVisits.length === 0" class="px-4 py-6 text-center text-gray-500 text-sm">
+                No visits logged yet this cycle.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function visitApp() {
+    return {
+        recentVisits: [],
+        async init() {
+            try {
+                const resp = await fetch('/visits/api/visit-logs');
+                this.recentVisits = await resp.json();
+            } catch (e) { console.error(e); }
+        }
+    }
+}
+</script>
+{% endblock %}

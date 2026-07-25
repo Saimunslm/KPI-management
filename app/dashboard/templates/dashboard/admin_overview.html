@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Admin Overview — KPI System{% endblock %}
+
+{% block content %}
+<div class="space-y-4 md:space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">Organization Overview</h1>
+        <span class="text-blue-600 font-bold text-sm">{{ cycle.name }}</span>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+        <div class="bg-white rounded-lg shadow p-3 md:p-4">
+            <span class="text-xs md:text-sm text-gray-500">Total Users</span>
+            <p class="text-xl md:text-2xl font-bold text-blue-600">{{ user_scores|length }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow p-3 md:p-4">
+            <span class="text-xs md:text-sm text-gray-500">Average Score</span>
+            <p class="text-xl md:text-2xl font-bold text-blue-600">{{ avg_score }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow p-3 md:p-4">
+            <span class="text-xs md:text-sm text-gray-500">Highest Score</span>
+            <p class="text-xl md:text-2xl font-bold text-green-600">{{ max_score }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow p-3 md:p-4">
+            <span class="text-xs md:text-sm text-gray-500">Lowest Score</span>
+            <p class="text-xl md:text-2xl font-bold text-red-600">{{ min_score }}</p>
+        </div>
+    </div>
+
+    <!-- Score Distribution -->
+    <div class="bg-white rounded-lg shadow p-4 md:p-6">
+        <h2 class="text-base md:text-lg font-semibold text-gray-700 mb-4">Score Distribution</h2>
+        <div class="flex items-end space-x-4 md:space-x-8 h-32 md:h-40">
+            {% set excellent = user_scores|selectattr('final_score', 'ge', 80)|list|length %}
+            {% set needs_improvement = user_scores|selectattr('final_score', 'ge', 50)|rejectattr('final_score', 'ge', 80)|list|length %}
+            {% set poor = user_scores|selectattr('final_score', 'lt', 50)|list|length %}
+            {% set total = user_scores|length %}
+            
+            <div class="flex-1 text-center">
+                <div class="w-full bg-green-500 rounded-t" style="height: {{ (excellent / total * 100) if total > 0 else 0 }}%"></div>
+                <p class="mt-2 text-xs md:text-sm font-medium text-green-600">Excellent (80+)</p>
+                <p class="text-base md:text-lg font-bold text-gray-800">{{ excellent }}</p>
+            </div>
+            <div class="flex-1 text-center">
+                <div class="w-full bg-yellow-500 rounded-t" style="height: {{ (needs_improvement / total * 100) if total > 0 else 0 }}%"></div>
+                <p class="mt-2 text-xs md:text-sm font-medium text-yellow-600">Needs Improvement (50-79)</p>
+                <p class="text-base md:text-lg font-bold text-gray-800">{{ needs_improvement }}</p>
+            </div>
+            <div class="flex-1 text-center">
+                <div class="w-full bg-red-500 rounded-t" style="height: {{ (poor / total * 100) if total > 0 else 0 }}%"></div>
+                <p class="mt-2 text-xs md:text-sm font-medium text-red-600">Poor (&lt;50)</p>
+                <p class="text-base md:text-lg font-bold text-gray-800">{{ poor }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- All Users Table -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="px-4 md:px-6 py-3 md:py-4 border-b bg-gray-50">
+            <h2 class="text-base md:text-lg font-semibold text-gray-700">All Users</h2>
+        </div>
+
+        {% if user_scores %}
+        <!-- Mobile Card View -->
+        <div class="md:hidden divide-y divide-gray-200">
+            {% for user in user_scores %}
+            {% set score_color = get_score_color(user.final_score) %}
+            <div class="p-4 space-y-2">
+                <div class="flex items-start justify-between">
+                    <div class="flex items-center space-x-3">
+                        <span class="text-lg font-bold text-gray-400 w-6 text-center">{{ loop.index }}</span>
+                        <div>
+                            <p class="font-medium text-gray-900 text-sm">{{ user.user_name }}</p>
+                            <p class="text-xs text-gray-500">{{ user.username }}</p>
+                        </div>
+                    </div>
+                    <span class="text-xl font-bold text-{{ score_color }}-600">{{ user.final_score }}</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="flex-1 bg-gray-200 rounded-full h-2">
+                        <div class="h-2 rounded-full bg-{{ score_color }}-500" 
+                            style="width: {{ user.final_score }}%"></div>
+                    </div>
+                    <span class="ml-2 px-2 py-1 text-xs font-semibold rounded-full
+                        {% if user.role == 'rsm' %}bg-purple-100 text-purple-800
+                        {% elif user.role == 'asm' %}bg-blue-100 text-blue-800
+                        {% elif user.role == 'mo' %}bg-green-100 text-green-800
+                        {% elif user.role == 'so_spo' %}bg-orange-100 text-orange-800
+                        {% endif %}">
+                        {{ user.display_role }}
+                    </span>
+                </div>
+                <p class="text-xs text-gray-500">{{ user.geographic_path }}</p>
+                <div class="flex gap-2">
+                    <a href="{{ url_for('dashboard.export_user_excel', user_id=user.user_id, cycle_id=cycle.id) }}"
+                        class="flex-1 text-center py-2 bg-green-600 hover:bg-green-700 text-white rounded text-sm font-medium transition">
+                        Excel
+                    </a>
+                    <a href="{{ url_for('dashboard.export_user_pdf', user_id=user.user_id, cycle_id=cycle.id) }}"
+                        class="flex-1 text-center py-2 bg-red-600 hover:bg-red-700 text-white rounded text-sm font-medium transition">
+                        PDF
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Desktop Table View -->
+        <div class="hidden md:block">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Username</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Score</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for user in user_scores %}
+                    {% set score_color = get_score_color(user.final_score) %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-500">{{ loop.index }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ user.user_name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.username }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full
+                                {% if user.role == 'rsm' %}bg-purple-100 text-purple-800
+                                {% elif user.role == 'asm' %}bg-blue-100 text-blue-800
+                                {% elif user.role == 'mo' %}bg-green-100 text-green-800
+                                {% elif user.role == 'so_spo' %}bg-orange-100 text-orange-800
+                                {% endif %}">
+                                {{ user.display_role }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.geographic_path }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="w-20 bg-gray-200 rounded-full h-2 mr-2">
+                                    <div class="h-2 rounded-full bg-{{ score_color }}-500" 
+                                        style="width: {{ user.final_score }}%"></div>
+                                </div>
+                                <span class="text-sm font-semibold text-{{ score_color }}-600">{{ user.final_score }}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-2">
+                            <a href="{{ url_for('dashboard.export_user_excel', user_id=user.user_id, cycle_id=cycle.id) }}"
+                                class="text-green-600 hover:text-green-800 font-medium">Excel</a>
+                            <a href="{{ url_for('dashboard.export_user_pdf', user_id=user.user_id, cycle_id=cycle.id) }}"
+                                class="text-red-600 hover:text-red-800 font-medium">PDF</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="px-6 py-8 text-center text-gray-500">
+            No users found.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

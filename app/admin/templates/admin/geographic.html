@@ -1,0 +1,497 @@
+{% extends "base.html" %}
+{% block title %}Geographic Management — KPI System{% endblock %}
+
+{% block content %}
+<div class="space-y-0" x-data="geographicApp()">
+    <!-- Tabs -->
+    <div class="bg-gray-800 rounded-t-lg">
+        <div class="flex overflow-x-auto">
+            <button @click="activeTab = 'regions'" 
+                class="px-6 py-3 text-sm font-medium whitespace-nowrap transition"
+                :class="activeTab === 'regions' ? 'bg-white text-gray-800' : 'text-gray-300 hover:text-white'">
+                Region
+            </button>
+            <button @click="activeTab = 'areas'"
+                class="px-6 py-3 text-sm font-medium whitespace-nowrap transition"
+                :class="activeTab === 'areas' ? 'bg-white text-gray-800' : 'text-gray-300 hover:text-white'">
+                Area
+            </button>
+            <button @click="activeTab = 'subareas'"
+                class="px-6 py-3 text-sm font-medium whitespace-nowrap transition"
+                :class="activeTab === 'subareas' ? 'bg-white text-gray-800' : 'text-gray-300 hover:text-white'">
+                Sub-Area
+            </button>
+            <button @click="activeTab = 'territories'"
+                class="px-6 py-3 text-sm font-medium whitespace-nowrap transition"
+                :class="activeTab === 'territories' ? 'bg-white text-gray-800' : 'text-gray-300 hover:text-white'">
+                Territory
+            </button>
+        </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="bg-white rounded-b-lg shadow">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 px-4 py-3 border-b">
+            <h2 class="text-lg font-bold text-gray-800" x-text="tabTitles[activeTab] + ' List'"></h2>
+            <div class="flex items-center gap-3">
+                <input type="text" x-model="searchQuery" placeholder="Search By Any"
+                    class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-full md:w-64">
+                <button @click="openCreateModal()"
+                    class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap">
+                    + Create New
+                </button>
+            </div>
+        </div>
+
+        <!-- Tables -->
+        <div class="overflow-x-auto">
+            <!-- Regions -->
+            <table x-show="activeTab === 'regions'" class="min-w-full">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">#SL</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Region Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    <template x-for="(item, index) in filteredRegions" :key="item.id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 text-sm text-gray-600" x-text="index + 1"></td>
+                            <td class="px-4 py-3 text-sm font-medium text-gray-800" x-text="item.name"></td>
+                            <td class="px-4 py-3 text-sm"><span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Active</span></td>
+                            <td class="px-4 py-3 text-sm">
+                                <button @click="openEditModal('region', item)" class="text-blue-600 hover:text-blue-800">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+
+            <!-- Areas -->
+            <table x-show="activeTab === 'areas'" class="min-w-full">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">#SL</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Region Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Area Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    <template x-for="(item, index) in filteredAreas" :key="item.id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 text-sm text-gray-600" x-text="index + 1"></td>
+                            <td class="px-4 py-3 text-sm text-gray-600" x-text="item.region_name"></td>
+                            <td class="px-4 py-3 text-sm font-medium text-gray-800" x-text="item.name"></td>
+                            <td class="px-4 py-3 text-sm"><span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Active</span></td>
+                            <td class="px-4 py-3 text-sm">
+                                <button @click="openEditModal('area', item)" class="text-blue-600 hover:text-blue-800">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+
+            <!-- Sub-Areas -->
+            <table x-show="activeTab === 'subareas'" class="min-w-full">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">#SL</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Region Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Area Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Sub-Area Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    <template x-for="(item, index) in filteredSubAreas" :key="item.id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 text-sm text-gray-600" x-text="index + 1"></td>
+                            <td class="px-4 py-3 text-sm text-gray-600" x-text="item.region_name"></td>
+                            <td class="px-4 py-3 text-sm text-gray-600" x-text="item.area_name"></td>
+                            <td class="px-4 py-3 text-sm font-medium text-gray-800" x-text="item.name"></td>
+                            <td class="px-4 py-3 text-sm"><span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Active</span></td>
+                            <td class="px-4 py-3 text-sm">
+                                <button @click="openEditModal('subarea', item)" class="text-blue-600 hover:text-blue-800">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+
+            <!-- Territories -->
+            <table x-show="activeTab === 'territories'" class="min-w-full">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">#SL</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Region Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Area Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Sub-Area Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Territory Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    <template x-for="(item, index) in filteredTerritories" :key="item.id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 text-sm text-gray-600" x-text="index + 1"></td>
+                            <td class="px-4 py-3 text-sm text-gray-600" x-text="item.region_name"></td>
+                            <td class="px-4 py-3 text-sm text-gray-600" x-text="item.area_name"></td>
+                            <td class="px-4 py-3 text-sm text-gray-600" x-text="item.sub_area_name"></td>
+                            <td class="px-4 py-3 text-sm font-medium text-gray-800" x-text="item.name"></td>
+                            <td class="px-4 py-3 text-sm"><span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Active</span></td>
+                            <td class="px-4 py-3 text-sm">
+                                <button @click="openEditModal('territory', item)" class="text-blue-600 hover:text-blue-800">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="flex items-center justify-between px-4 py-3 border-t">
+            <span class="text-sm text-gray-600">Page <span x-text="currentPage"></span> of <span x-text="totalPages"></span></span>
+            <div class="flex items-center gap-1">
+                <button @click="currentPage = 1" :disabled="currentPage === 1" class="px-3 py-1 text-sm rounded border border-gray-300 hover:bg-gray-100 disabled:opacity-50">&laquo;</button>
+                <button @click="currentPage--" :disabled="currentPage === 1" class="px-3 py-1 text-sm rounded border border-gray-300 hover:bg-gray-100 disabled:opacity-50">Previous</button>
+                <template x-for="page in visiblePages" :key="page">
+                    <button @click="currentPage = page" class="px-3 py-1 text-sm rounded border"
+                        :class="page === currentPage ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300 hover:bg-gray-100'"
+                        x-text="page"></button>
+                </template>
+                <button @click="currentPage++" :disabled="currentPage === totalPages" class="px-3 py-1 text-sm rounded border border-gray-300 hover:bg-gray-100 disabled:opacity-50">Next</button>
+                <button @click="currentPage = totalPages" :disabled="currentPage === totalPages" class="px-3 py-1 text-sm rounded border border-gray-300 hover:bg-gray-100 disabled:opacity-50">&raquo;</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Modal -->
+    <div x-show="showCreateModal" x-cloak class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div class="px-6 py-4 border-b flex items-center justify-between">
+                <h3 class="text-lg font-semibold text-gray-800" x-text="'Create ' + tabTitles[activeTab]"></h3>
+                <button @click="showCreateModal = false" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form :action="createUrls[activeTab]" method="POST" class="px-6 py-4 space-y-4">
+                <div x-show="activeTab !== 'regions'">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Region *</label>
+                    <select name="region_id" :required="activeTab !== 'regions'" x-model="createRegionId" @change="loadCreateAreas()"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select Region --</option>
+                        {% for region in regions %}
+                        <option value="{{ region.id }}">{{ region.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div x-show="activeTab === 'subareas' || activeTab === 'territories'">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Area *</label>
+                    <select name="area_id" :required="activeTab === 'subareas' || activeTab === 'territories'" x-model="createAreaId" @change="loadCreateSubAreas()"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select Area --</option>
+                        <template x-for="area in createAreaOptions" :key="area.id">
+                            <option :value="area.id" x-text="area.name"></option>
+                        </template>
+                    </select>
+                </div>
+                <div x-show="activeTab === 'territories'">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Sub-Area *</label>
+                    <select name="sub_area_id" :required="activeTab === 'territories'" x-model="createSubAreaId"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select Sub-Area --</option>
+                        <template x-for="sa in createSubAreaOptions" :key="sa.id">
+                            <option :value="sa.id" x-text="sa.name"></option>
+                        </template>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" x-text="tabTitles[activeTab] + ' Name *'"></label>
+                    <input type="text" name="name" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Enter name">
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" @click="showCreateModal = false" class="px-4 py-2 text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div x-show="showEditModal" x-cloak class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div class="px-6 py-4 border-b flex items-center justify-between">
+                <h3 class="text-lg font-semibold text-gray-800" x-text="'Edit ' + tabTitles[activeTab]"></h3>
+                <button @click="showEditModal = false" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form :action="editUrl" method="POST" class="px-6 py-4 space-y-4">
+                <div x-show="activeTab !== 'regions'">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Region *</label>
+                    <select name="region_id" :required="activeTab !== 'regions'" x-model="editRegionId" @change="loadEditAreas()"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select Region --</option>
+                        {% for region in regions %}
+                        <option value="{{ region.id }}">{{ region.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div x-show="activeTab === 'subareas' || activeTab === 'territories'">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Area *</label>
+                    <select name="area_id" :required="activeTab === 'subareas' || activeTab === 'territories'" x-model="editAreaId" @change="loadEditSubAreas()"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select Area --</option>
+                        <template x-for="area in editAreaOptions" :key="area.id">
+                            <option :value="area.id" x-text="area.name"></option>
+                        </template>
+                    </select>
+                </div>
+                <div x-show="activeTab === 'territories'">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Sub-Area *</label>
+                    <select name="sub_area_id" :required="activeTab === 'territories'" x-model="editSubAreaId"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select Sub-Area --</option>
+                        <template x-for="sa in editSubAreaOptions" :key="sa.id">
+                            <option :value="sa.id" x-text="sa.name"></option>
+                        </template>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" x-text="tabTitles[activeTab] + ' Name *'"></label>
+                    <input type="text" name="name" required x-model="editName"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" @click="showEditModal = false" class="px-4 py-2 text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Modal -->
+    <div x-show="showDeleteModal" x-cloak class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div class="px-6 py-4 border-b">
+                <h3 class="text-lg font-semibold text-gray-800">Confirm Delete</h3>
+            </div>
+            <div class="px-6 py-4">
+                <p class="text-sm text-gray-600">Are you sure you want to delete <span class="font-semibold" x-text="deleteName"></span>?</p>
+            </div>
+            <div class="px-6 py-4 border-t flex justify-end gap-3">
+                <button @click="showDeleteModal = false" class="px-4 py-2 text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition">Cancel</button>
+                <form :action="deleteUrl" method="POST">
+                    <button type="submit" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold transition">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function geographicApp() {
+    return {
+        activeTab: 'regions',
+        searchQuery: '',
+        currentPage: 1,
+        perPage: 10,
+        showCreateModal: false,
+        showEditModal: false,
+        showDeleteModal: false,
+        editName: '',
+        editId: null,
+        editUrl: '',
+        editRegionId: '',
+        editAreaId: '',
+        editSubAreaId: '',
+        editAreaOptions: [],
+        editSubAreaOptions: [],
+        deleteName: '',
+        deleteId: null,
+        deleteUrl: '',
+        createRegionId: '',
+        createAreaId: '',
+        createSubAreaId: '',
+        createAreaOptions: [],
+        createSubAreaOptions: [],
+
+        tabTitles: { regions: 'Region', areas: 'Area', subareas: 'Sub-Area', territories: 'Territory' },
+
+        createUrls: {
+            regions: '{{ url_for("admin.create_region") }}',
+            areas: '{{ url_for("admin.create_area") }}',
+            subareas: '{{ url_for("admin.create_sub_area") }}',
+            territories: '{{ url_for("admin.create_territory") }}'
+        },
+
+        allRegions: [
+            {% for r in regions %}
+            {id: {{ r.id }}, name: "{{ r.name }}"}{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+
+        allAreas: [
+            {% for a in areas %}
+            {id: {{ a.id }}, name: "{{ a.name }}", region_id: {{ a.region_id }}, region_name: "{{ a.region.name }}"}{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+
+        allSubAreas: [
+            {% for sa in sub_areas %}
+            {id: {{ sa.id }}, name: "{{ sa.name }}", area_id: {{ sa.area_id }}, area_name: "{{ sa.area.name }}", region_name: "{{ sa.area.region.name }}"}{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+
+        allTerritories: [
+            {% for t in territories %}
+            {id: {{ t.id }}, name: "{{ t.name }}", sub_area_id: {{ t.sub_area_id }}, sub_area_name: "{{ t.sub_area.name }}", area_id: {{ t.sub_area.area_id }}, area_name: "{{ t.sub_area.area.name }}", region_name: "{{ t.sub_area.area.region.name }}"}{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+
+        get filteredRegions() {
+            let data = this.allRegions;
+            if (this.searchQuery) { const q = this.searchQuery.toLowerCase(); data = data.filter(r => r.name.toLowerCase().includes(q)); }
+            return data.slice((this.currentPage - 1) * this.perPage, this.currentPage * this.perPage);
+        },
+
+        get filteredAreas() {
+            let data = this.allAreas;
+            if (this.searchQuery) { const q = this.searchQuery.toLowerCase(); data = data.filter(a => a.name.toLowerCase().includes(q) || a.region_name.toLowerCase().includes(q)); }
+            return data.slice((this.currentPage - 1) * this.perPage, this.currentPage * this.perPage);
+        },
+
+        get filteredSubAreas() {
+            let data = this.allSubAreas;
+            if (this.searchQuery) { const q = this.searchQuery.toLowerCase(); data = data.filter(s => s.name.toLowerCase().includes(q) || s.area_name.toLowerCase().includes(q) || s.region_name.toLowerCase().includes(q)); }
+            return data.slice((this.currentPage - 1) * this.perPage, this.currentPage * this.perPage);
+        },
+
+        get filteredTerritories() {
+            let data = this.allTerritories;
+            if (this.searchQuery) { const q = this.searchQuery.toLowerCase(); data = data.filter(t => t.name.toLowerCase().includes(q) || t.sub_area_name.toLowerCase().includes(q) || t.area_name.toLowerCase().includes(q) || t.region_name.toLowerCase().includes(q)); }
+            return data.slice((this.currentPage - 1) * this.perPage, this.currentPage * this.perPage);
+        },
+
+        get totalPages() {
+            let data;
+            if (this.activeTab === 'regions') data = this.allRegions;
+            else if (this.activeTab === 'areas') data = this.allAreas;
+            else if (this.activeTab === 'subareas') data = this.allSubAreas;
+            else data = this.allTerritories;
+            if (this.searchQuery) {
+                const q = this.searchQuery.toLowerCase();
+                data = data.filter(r => r.name.toLowerCase().includes(q));
+            }
+            return Math.max(1, Math.ceil(data.length / this.perPage));
+        },
+
+        get visiblePages() {
+            const pages = [];
+            for (let i = 1; i <= this.totalPages; i++) { pages.push(i); }
+            return pages;
+        },
+
+        openCreateModal() {
+            this.createRegionId = '';
+            this.createAreaId = '';
+            this.createSubAreaId = '';
+            this.createAreaOptions = [];
+            this.createSubAreaOptions = [];
+            this.showCreateModal = true;
+        },
+
+        openEditModal(type, item) {
+            this.editId = item.id;
+            this.editName = item.name;
+            this.editRegionId = '';
+            this.editAreaId = '';
+            this.editSubAreaId = '';
+            this.editAreaOptions = [];
+            this.editSubAreaOptions = [];
+
+            if (type === 'region') {
+                this.editUrl = '/admin/geographic/region/' + item.id + '/edit';
+            } else if (type === 'area') {
+                this.editUrl = '/admin/geographic/area/' + item.id + '/edit';
+                this.editRegionId = String(item.region_id);
+                this.editAreaOptions = this.allAreas.filter(a => a.region_id == item.region_id);
+            } else if (type === 'subarea') {
+                this.editUrl = '/admin/geographic/sub-area/' + item.id + '/edit';
+                const area = this.allAreas.find(a => a.id === item.area_id);
+                if (area) {
+                    this.editRegionId = String(area.region_id);
+                    this.editAreaOptions = this.allAreas.filter(a => a.region_id == area.region_id);
+                    this.editAreaId = String(item.area_id);
+                    this.editSubAreaOptions = this.allSubAreas.filter(s => s.area_id == item.area_id);
+                }
+            } else {
+                this.editUrl = '/admin/geographic/territory/' + item.id + '/edit';
+                this.editSubAreaId = String(item.sub_area_id);
+                this.editAreaId = String(item.area_id);
+                const area = this.allAreas.find(a => a.id == item.area_id);
+                if (area) {
+                    this.editRegionId = String(area.region_id);
+                    this.editAreaOptions = this.allAreas.filter(a => a.region_id == area.region_id);
+                }
+                this.editSubAreaOptions = this.allSubAreas.filter(s => s.area_id == item.area_id);
+            }
+            this.showEditModal = true;
+        },
+
+        openDeleteModal(type, item) {
+            this.deleteId = item.id;
+            this.deleteName = item.name;
+            if (type === 'region') this.deleteUrl = '/admin/geographic/region/' + item.id + '/delete';
+            else if (type === 'area') this.deleteUrl = '/admin/geographic/area/' + item.id + '/delete';
+            else if (type === 'subarea') this.deleteUrl = '/admin/geographic/sub-area/' + item.id + '/delete';
+            else this.deleteUrl = '/admin/geographic/territory/' + item.id + '/delete';
+            this.showDeleteModal = true;
+        },
+
+        loadCreateAreas() {
+            this.createAreaOptions = this.allAreas.filter(a => a.region_id == this.createRegionId);
+            this.createAreaId = '';
+            this.createSubAreaId = '';
+            this.createSubAreaOptions = [];
+        },
+
+        loadCreateSubAreas() {
+            this.createSubAreaOptions = this.allSubAreas.filter(s => s.area_id == this.createAreaId);
+            this.createSubAreaId = '';
+        },
+
+        loadEditAreas() {
+            this.editAreaOptions = this.allAreas.filter(a => a.region_id == this.editRegionId);
+            this.editAreaId = '';
+            this.editSubAreaId = '';
+            this.editSubAreaOptions = [];
+        },
+
+        loadEditSubAreas() {
+            this.editSubAreaOptions = this.allSubAreas.filter(s => s.area_id == this.editAreaId);
+            this.editSubAreaId = '';
+        },
+
+        init() {
+            this.$watch('activeTab', () => { this.currentPage = 1; this.searchQuery = ''; });
+        }
+    }
+}
+</script>
+{% endblock %}

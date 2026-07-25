@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Admin Direct Targets — KPI System{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-gray-800">Admin Direct Targets</h1>
+        <div class="flex space-x-3">
+            <a href="{{ url_for('targets.admin_cascade') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">Cascade Targets</a>
+            <a href="{{ url_for('kpi_config.dashboard') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">&larr; Back</a>
+        </div>
+    </div>
+
+    <!-- Cycle Info -->
+    <div class="bg-white rounded-lg shadow p-4">
+        <div class="flex items-center space-x-4">
+            <span class="font-semibold text-gray-700">Current Cycle:</span>
+            <span class="text-blue-600 font-bold">{{ cycle.name }}</span>
+        </div>
+    </div>
+
+    <!-- KPI Selection -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Select KPI Component</h2>
+        <div class="flex flex-wrap gap-4">
+            {% for role, kpis in kpis_by_role.items() %}
+            <div class="flex-1 min-w-[300px]">
+                <label class="block text-sm font-medium text-gray-600 mb-2">
+                    {% if role == 'rsm' %}RSM
+                    {% elif role == 'asm' %}ASM
+                    {% elif role == 'mo' %}MO
+                    {% elif role == 'so_spo' %}SO/SPO
+                    {% endif %}
+                </label>
+                <form method="GET">
+                    <select name="kpi_id" onchange="this.form.submit()"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">-- Select KPI --</option>
+                        {% for kpi in kpis %}
+                        <option value="{{ kpi.id }}" {% if selected_kpi and selected_kpi.id == kpi.id %}selected{% endif %}>
+                            {{ kpi.name }} (Weight: {{ kpi.weight }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if selected_kpi and users %}
+    <form method="POST">
+        <input type="hidden" name="kpi_id" value="{{ selected_kpi.id }}">
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="px-6 py-4 border-b bg-purple-50">
+                <h2 class="text-lg font-semibold text-purple-800">
+                    {{ selected_kpi.name }} — {{ users|length }} user(s)
+                </h2>
+            </div>
+
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Target Value</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for user in users %}
+                    {% set existing = existing_targets.get(user.id) %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ user.name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.display_role }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.geographic_path }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <input type="number" name="target_{{ user.id }}" step="0.01" min="0"
+                                value="{{ existing.target_value if existing else '' }}"
+                                placeholder="Enter target"
+                                class="w-32 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-6 flex justify-end space-x-3">
+            <a href="{{ url_for('targets.admin_direct') }}"
+                class="px-4 py-2 text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition">Cancel</a>
+            <button type="submit"
+                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition">
+                Save All Targets
+            </button>
+        </div>
+    </form>
+    {% elif selected_kpi %}
+    <div class="bg-white rounded-lg shadow p-8 text-center text-gray-500">
+        No users found for this role.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
